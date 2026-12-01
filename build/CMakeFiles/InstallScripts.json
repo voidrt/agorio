@@ -1,7 +1,0 @@
-{
-	"InstallScripts" : 
-	[
-		"/home/void/graphics/agorio/build/cmake_install.cmake"
-	],
-	"Parallel" : false
-}

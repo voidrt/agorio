@@ -1,3 +1,0 @@
-/home/void/graphics/agorio/build/CMakeFiles/Agorio.dir
-/home/void/graphics/agorio/build/CMakeFiles/edit_cache.dir
-/home/void/graphics/agorio/build/CMakeFiles/rebuild_cache.dir
