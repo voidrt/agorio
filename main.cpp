@@ -1,10 +1,12 @@
 #include <raylib.h>
 #include "src/constants.hpp"
 #include "src/utils.hpp"
+#include "src/cell/Ameba.hpp"
 #include "src/food_particle/food.hpp"
 
 static bool isPaused = false;
 static std::vector<Food> cellFoodSupply(3 * kColumns * kRows);
+static std::vector<Ameba> amebaColony(std::floor((kColumns * kRows)/5.0f));
 static Grid grid{};
 static Camera2D camera = {
     .offset = {.x = kWindowWidth / 2.0f, .y = kWindowHeight / 2.0f},
@@ -19,35 +21,60 @@ static void AllocateVectorSpace()
     {
         for (size_t j{}; j < kColumns; ++j)
         {
-            grid[i][j].reserve((3 * kColumns * kRows) / (kRows * kColumns));
+            grid[i][j].reserve((4 * kColumns * kRows) / (kRows * kColumns));
         }
     }
 }
 
 static void InitiateFoodSupply()
 {
-    for (int i{}; i < cellFoodSupply.size() / sizeof(Food); ++i)
+    int id = -1;
+    for (Food &food : cellFoodSupply)
     {
         const float posX = Utils::GetRandomFValue(kFoodSize, kWorldWidth - kFoodSize);
         const float posY = Utils::GetRandomFValue(kFoodSize, kWorldHeight - kFoodSize);
 
-        cellFoodSupply[i].position = {posX,posY};
-        cellFoodSupply[i].color.r = GetRandomValue(0, 255);
-        cellFoodSupply[i].color.g = GetRandomValue(0, 255);
-        cellFoodSupply[i].color.b = GetRandomValue(0, 255);
-        cellFoodSupply[i].color.a = 255;
+        food.position = {posX,posY};
+        food.color.r = GetRandomValue(0, 255);
+        food.color.g = GetRandomValue(0, 255);
+        food.color.b = GetRandomValue(0, 255);
+        food.color.a = 255;
 
 
         const int gridPosX = std::floor(posX / kGridCellSize);
         const int gridPosY = std::floor(posY / kGridCellSize);
-        grid[gridPosY][gridPosX].push_back(-i);
+        grid[gridPosY][gridPosX].push_back(id);
+        --id;
+    }
+}
+
+static void InitiateAmebaColony()
+{
+    int id = 1;
+    for (Ameba &ameba : amebaColony)
+    {
+        const float posX = Utils::GetRandomFValue(kAmebaBaseSize, kWorldWidth - kAmebaBaseSize);
+        const float posY = Utils::GetRandomFValue(kAmebaBaseSize, kWorldHeight - kAmebaBaseSize);
+        const float velocityX = Utils::GetRandomFValue(-kWorldWidth, kWorldWidth);
+        const float velocityY = Utils::GetRandomFValue(-kWorldHeight, kWorldHeight);
+        const int colorIndex = GetRandomValue(0, 4);
+
+        ameba.position = {posX,posY};
+        ameba.velocity = {velocityX, velocityY};
+        ameba.color = kAmebaColors[colorIndex];
+
+        const int gridPosX = std::floor(posX / kGridCellSize);
+        const int gridPosY = std::floor(posY / kGridCellSize);
+        grid[gridPosY][gridPosX].push_back(id);
+
+        ++id;
     }
 }
 
 static void SpawnNewFood()
 {
     const int newFoodId = (kRows * kColumns) + GetRandomValue(0, 100);
-    Food thisFood = {};
+    Food thisFood;
 
     const float posX = Utils::GetRandomFValue(kFoodSize, kWorldWidth - kFoodSize);
     const float posY = Utils::GetRandomFValue(kFoodSize, kWorldHeight - kFoodSize);
@@ -75,8 +102,72 @@ static void InitSimulation()
 
     AllocateVectorSpace();
     InitiateFoodSupply();
+    InitiateAmebaColony();
 }
 
+static void ClearWorldGrid()
+{
+    for (int i{}; i < kRows; ++i)
+    {
+        for (int j{}; j < kColumns; ++j)
+        {
+            grid[i][j].clear();
+        }
+    }
+}
+
+static void PopulateWorldGrid()
+{
+    int id = 1;
+    for (const Ameba &ameba : amebaColony)
+    {
+        const Vector2 amebaPosition = ameba.position;
+
+        const int gridPosX = std::floor(amebaPosition.x / kGridCellSize);
+        const int gridPosY = std::floor(amebaPosition.y / kGridCellSize);
+        grid[gridPosY][gridPosX].push_back(id);
+        ++id;
+    }
+}
+
+static void RunSimulation(float &timeCounter)
+{
+    if (isPaused) return;
+
+    ClearWorldGrid();
+
+    for (Ameba &ameba : amebaColony)
+    {
+        ameba.Move();
+    }
+
+    if (timeCounter >= 300.0f*kDeltaTime)
+    {
+        SpawnNewFood();
+        timeCounter -= 300.0f*kDeltaTime;
+    }
+
+    PopulateWorldGrid();
+}
+
+static void DrawSimulation()
+{
+    DrawRectangleLines(0, 0, kWorldWidth, kWorldHeight,LIGHTGRAY);
+
+    for (const Food food : cellFoodSupply) { DrawRectangleV({food.position.x - (kFoodSize/2.0f),food.position.y - (kFoodSize/2.0f)}, {kFoodSize, kFoodSize}, food.color); }
+    for (const Ameba ameba : amebaColony) { ameba.Draw(); }
+
+    if (isPaused)
+    {
+        for (int i{}; i < kRows; ++i)
+        {
+            for (int j{}; j < kColumns; ++j)
+            {
+                DrawRectangleLines(kGridCellSize * j, kGridCellSize * i, kGridCellSize, kGridCellSize, DARKGRAY);
+            }
+        }
+    }
+}
 
 int main()
 {
@@ -89,30 +180,12 @@ int main()
         BeginDrawing();
         BeginMode2D(camera);
 
-        ClearBackground(BLACK);
+        ClearBackground({11,11,23,255});
 
-        for (const Food food : cellFoodSupply) { DrawRectangleV({food.position.x - (kFoodSize/2.0f),food.position.y - (kFoodSize/2.0f)}, {kFoodSize, kFoodSize}, food.color); }
+        RunSimulation(timeCounter);
+        DrawSimulation();
 
-        DrawCircleV(kWorldCenter, kParticleMaxSize, RAYWHITE);
 
-        if (isPaused)
-        {
-            for (int i{}; i < kRows; ++i)
-            {
-                for (int j{}; j < kColumns; ++j)
-                {
-                    DrawRectangleLines(kGridCellSize * static_cast<int>(j), kGridCellSize * static_cast<int>(i), kGridCellSize, kGridCellSize, DARKGRAY);
-                }
-            }
-        }
-
-        if (timeCounter >= 300.0f*kDeltaTime)
-        {
-            SpawnNewFood();
-            timeCounter -= 300.0f*kDeltaTime;
-        }
-
-        DrawRectangleLines(0, 0, kWorldWidth, kWorldHeight,LIGHTGRAY);
         EndMode2D();
         EndDrawing();
     }
