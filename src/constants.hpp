@@ -9,15 +9,15 @@ inline constexpr int kWorldHeight = 1080*8;
 
 //simulation
 inline constexpr int kSimulationSteps = 1;
-inline constexpr int kParticleCount = 1004;
-inline constexpr int kMaximumParticleCount = 2000;
-inline constexpr int kColumnWidth = 240;
-inline constexpr int kRowHeight = 240;
-inline constexpr int kColumns = kWorldWidth / kColumnWidth;
-inline constexpr int kRows = kWorldHeight / kRowHeight;
+inline constexpr int kAmebaSize = 1004;
+inline constexpr int kMaximumAmebaCount = 2000;
+inline constexpr int kGridCellSize = 240;
+inline constexpr int kColumns = kWorldWidth / kGridCellSize;
+inline constexpr int kRows = kWorldHeight / kGridCellSize;
 inline constexpr float kDeltaTime = 0.016f;
 inline constexpr Vector2 kWorldCenter = {.x = kWorldWidth / 2.0f, .y = kWorldHeight / 2.0f};
 
 //visuals
-inline constexpr float kParticleBaseSize = 23.0f;
-inline constexpr float kParticleMaxSize = kRowHeight;
+inline constexpr float kParticleBaseSize = 26.0f;
+inline constexpr float kFoodSize = 13.0f;
+inline constexpr float kParticleMaxSize = kGridCellSize;

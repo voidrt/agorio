@@ -16,6 +16,7 @@ set(SOURCES
         main.cpp
         src/constants.hpp
         src/utils.hpp
+        src/food_particle/food.hpp
 )
 
 add_executable(${PROJECT_NAME} ${SOURCES})
