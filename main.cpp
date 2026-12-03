@@ -1,7 +1,7 @@
 #include <raylib.h>
 #include "src/constants.hpp"
 #include "src/utils.hpp"
-#include "src/cell/Ameba.hpp"
+#include "src/cell/ameba.hpp"
 #include "src/food_particle/food.hpp"
 
 static bool isPaused = false;
@@ -28,7 +28,7 @@ static void AllocateVectorSpace()
 
 static void InitiateFoodSupply()
 {
-    int id = -1;
+    int id = 1;
     for (Food &food : cellFoodSupply)
     {
         const float posX = Utils::GetRandomFValue(kFoodSize, kWorldWidth - kFoodSize);
@@ -39,12 +39,12 @@ static void InitiateFoodSupply()
         food.color.g = GetRandomValue(0, 255);
         food.color.b = GetRandomValue(0, 255);
         food.color.a = 255;
-
+        food.id = -id;
 
         const int gridPosX = std::floor(posX / kGridCellSize);
         const int gridPosY = std::floor(posY / kGridCellSize);
-        grid[gridPosY][gridPosX].push_back(id);
-        --id;
+        grid[gridPosY][gridPosX].push_back(food.id);
+        ++id;
     }
 }
 
@@ -57,15 +57,16 @@ static void InitiateAmebaColony()
         const float posY = Utils::GetRandomFValue(kAmebaBaseSize, kWorldHeight - kAmebaBaseSize);
         const float velocityX = Utils::GetRandomFValue(-kWorldWidth, kWorldWidth);
         const float velocityY = Utils::GetRandomFValue(-kWorldHeight, kWorldHeight);
-        const int colorIndex = GetRandomValue(0, 4);
+        const int colorIndex = GetRandomValue(0, 3);
 
         ameba.position = {posX,posY};
         ameba.velocity = {velocityX, velocityY};
         ameba.color = kAmebaColors[colorIndex];
+        ameba.id = id;
 
         const int gridPosX = std::floor(posX / kGridCellSize);
         const int gridPosY = std::floor(posY / kGridCellSize);
-        grid[gridPosY][gridPosX].push_back(id);
+        grid[gridPosY][gridPosX].push_back(ameba.id);
 
         ++id;
     }
@@ -73,7 +74,7 @@ static void InitiateAmebaColony()
 
 static void SpawnNewFood()
 {
-    const int newFoodId = (kRows * kColumns) + GetRandomValue(0, 100);
+    const int newFoodId = (3 * kRows * kColumns) + GetRandomValue(0, 100);
     Food thisFood;
 
     const float posX = Utils::GetRandomFValue(kFoodSize, kWorldWidth - kFoodSize);
@@ -84,12 +85,13 @@ static void SpawnNewFood()
     thisFood.color.g = GetRandomValue(100, 255);
     thisFood.color.b = GetRandomValue(100, 255);
     thisFood.color.a = 255;
+    thisFood.id = 0-newFoodId;
     cellFoodSupply.push_back(thisFood);
 
 
     const int gridPosX = std::floor(posX / kGridCellSize);
     const int gridPosY = std::floor(posY / kGridCellSize);
-    grid[gridPosY][gridPosX].push_back(-newFoodId);
+    grid[gridPosY][gridPosX].push_back(thisFood.id);
 }
 
 static void InitSimulation()
@@ -118,28 +120,25 @@ static void ClearWorldGrid()
 
 static void PopulateWorldGrid()
 {
-    int id = 1;
+
     for (const Ameba &ameba : amebaColony)
     {
-        const Vector2 amebaPosition = ameba.position;
-
-        const int gridPosX = std::floor(amebaPosition.x / kGridCellSize);
-        const int gridPosY = std::floor(amebaPosition.y / kGridCellSize);
-        grid[gridPosY][gridPosX].push_back(id);
-        ++id;
+        const int gridPosX = std::floor(ameba.position.x / kGridCellSize);
+        const int gridPosY = std::floor(ameba.position.y / kGridCellSize);
+        grid[gridPosY][gridPosX].push_back(ameba.id);
+    }
+    for (const Food &food : cellFoodSupply)
+    {
+        const int gridPosX = std::floor(food.position.x / kGridCellSize);
+        const int gridPosY = std::floor(food.position.y / kGridCellSize);
+        grid[gridPosY][gridPosX].push_back(food.id);
     }
 }
 
 static void RunSimulation(float &timeCounter)
 {
-    if (isPaused) return;
 
     ClearWorldGrid();
-
-    for (Ameba &ameba : amebaColony)
-    {
-        ameba.Move();
-    }
 
     if (timeCounter >= 300.0f*kDeltaTime)
     {
@@ -148,6 +147,16 @@ static void RunSimulation(float &timeCounter)
     }
 
     PopulateWorldGrid();
+
+    for (Ameba &ameba : amebaColony)
+    {
+        ameba.Steer(grid, amebaColony);
+    }
+
+    for (Ameba &ameba : amebaColony)
+    {
+        ameba.Move();
+    }
 }
 
 static void DrawSimulation()
@@ -177,12 +186,14 @@ int main()
     {
         timeCounter += kDeltaTime;
         Utils::HandleSimulationControl(camera, isPaused);
+
         BeginDrawing();
+        ClearBackground({11,11,23,255});
         BeginMode2D(camera);
 
-        ClearBackground({11,11,23,255});
+        DrawText(TextFormat("FPS: %d", GetFPS()), 1, 1 - 500, 200, RAYWHITE);
 
-        RunSimulation(timeCounter);
+        if (!isPaused) RunSimulation(timeCounter);
         DrawSimulation();
 
 

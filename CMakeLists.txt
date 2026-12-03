@@ -18,8 +18,8 @@ set(SOURCES
         src/utils.hpp
         src/food_particle/food.hpp
         src/food_particle/food.cpp
-        src/cell/Ameba.hpp
-        src/cell/Ameba.cpp
+        src/cell/ameba.hpp
+        src/cell/ameba.cpp
 )
 
 add_executable(${PROJECT_NAME} ${SOURCES})

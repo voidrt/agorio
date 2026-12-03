@@ -24,4 +24,4 @@ inline constexpr Vector2 kWorldCenter = {.x = kWorldWidth / 2.0f, .y = kWorldHei
 inline constexpr float kAmebaBaseSize = 26.0f;
 inline constexpr float kFoodSize = 13.0f;
 inline constexpr float kAmebaMaxSize = kGridCellSize;
-constexpr Color kAmebaColors[4] = {GREEN, RED, BLUE, YELLOW};
+constexpr Color kAmebaColors[4] = {GREEN, RED, BLUE, ORANGE};

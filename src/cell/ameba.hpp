@@ -13,8 +13,8 @@ struct Ameba
     Color color;
     int id;
     void Move();
-    void Steer(Grid worldGrid, std::vector<Ameba> amebaColony);
-    void Eat();
+    void Steer(const Grid &worldGrid, const std::vector<Ameba> &amebaColony);
+    void Eat(Grid &worldGrid);
     void Draw() const;
 
     explicit Ameba() : position{}, velocity{}, speed{kAmebaBaseSpeed}, size{kAmebaBaseSize}, color{RAYWHITE}, id{0}
